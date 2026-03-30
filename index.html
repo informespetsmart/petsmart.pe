@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetSmart | Transportadores Premium</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://unpkg.com/alpinejs" defer></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .bg-yape { background-color: #742284; }
+        .color-selected { border-color: #6366f1; box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); transform: scale(1.08); }
+        body { -webkit-user-select: none; user-select: none; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); }
+    </style>
+</head>
+<body class="bg-[#0f172a] text-slate-200 antialiased" x-data="shop" x-cloak>
+
+    <nav class="sticky top-0 z-50 bg-[#0f172a]/95 backdrop-blur-xl border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="flex items-center gap-6"> 
+                <div class="w-16 h-16 rounded-full overflow-hidden border-2 border-indigo-500 bg-slate-800 flex items-center justify-center">
+                    <img src="https://lh3.googleusercontent.com/d/1a34N4zgyMheifxMszHn4rE6EERoxqYW7" alt="PS" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i class=\'fa-solid fa-paw text-white\'></i>'">
+                </div>
+                <span class="text-3xl font-black uppercase italic text-white">Pet<span class="text-indigo-500">Smart</span></span>
+            </div>
+            <button @click="cartOpen = true" class="relative p-4 bg-slate-800 rounded-full">
+                <i class="fa-solid fa-cart-shopping text-2xl text-white"></i>
+                <span x-show="cart.length > 0" x-text="cart.length" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-6 h-6 flex items-center justify-center rounded-full border-2 border-[#0f172a]"></span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-6 py-12">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <template x-for="product in products" :key="product.id">
+                <div class="bg-slate-900 border border-slate-800 rounded-[32px] overflow-hidden hover:border-indigo-500 transition-all cursor-pointer group" @click="openModal(product)">
+                    <div class="h-64 bg-slate-800/30 flex items-center justify-center p-4">
+                        <img :src="product.variants[0].imagenColor" 
+                             :style="'width:' + product.imgSize + '; height:' + product.imgSize"
+                             class="object-contain group-hover:scale-110 transition duration-700">
+                    </div>
+                    <div class="p-6 text-center bg-slate-900">
+                        <h3 x-text="product.name" class="text-2xl font-black text-white mb-2"></h3>
+                        <p class="text-indigo-400 font-bold mb-4" x-text="'Desde S/ ' + product.price"></p>
+                        <span class="block bg-indigo-600 text-white py-3 rounded-2xl font-bold">Elegir Modelo</span>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </main>
+
+    <div x-show="modalOpen" class="fixed inset-0 z-[110] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-slate-950/90 backdrop-blur-md" @click="modalOpen = false"></div>
+        <div x-show="selectedProduct" class="bg-slate-900 border border-slate-800 w-full max-w-5xl rounded-[40px] overflow-hidden relative shadow-2xl flex flex-col lg:row">
+            <div class="flex flex-col lg:flex-row w-full">
+                <div class="w-full lg:w-1/2 h-80 lg:h-[500px] bg-slate-800/50 flex items-center justify-center p-10">
+                    <img :src="selectedVariant?.imagenColor" 
+                         :style="'width:' + selectedProduct?.imgSizeModal + '; height:' + selectedProduct?.imgSizeModal"
+                         class="object-contain transition-all duration-500">
+                </div>
+                
+                <div class="p-8 lg:p-12 lg:w-1/2 flex flex-col">
+                    <h2 class="text-4xl font-black text-white" x-text="selectedProduct?.name"></h2>
+                    <p class="text-slate-400 mt-2 mb-8" x-text="selectedProduct?.desc"></p>
+                    
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-indigo-400 mb-4 text-center">Seleccion de modelo:</label>
+                    <div class="flex gap-3 mb-10 overflow-x-auto pb-4 scrollbar-hide snap-x">
+                        <template x-for="variant in selectedProduct?.variants" :key="variant.nombreColor">
+                            <button @click="selectedVariant = variant" :class="selectedVariant === variant ? 'color-selected' : 'opacity-40'" class="flex-shrink-0 w-20 h-20 rounded-2xl border-2 border-slate-700 overflow-hidden bg-slate-800 snap-center p-1">
+                                <img :src="variant.thumbnailColor" class="w-full h-full object-contain">
+                            </button>
+                        </template>
+                    </div>
+                    
+                    <div class="mt-auto bg-slate-800/50 p-6 rounded-3xl flex justify-between items-center border border-slate-700">
+                        <div>
+                            <p class="text-xs text-slate-500 mb-1" x-text="'Modelo: ' + selectedVariant?.nombreColor"></p>
+                            <p class="text-4xl font-black text-white" x-text="'S/ ' + selectedProduct?.price"></p>
+                        </div>
+                        <button @click="addToCartWithColor" class="bg-indigo-600 text-white px-10 py-5 rounded-2xl font-bold shadow-lg shadow-indigo-500/20 active:scale-95 transition">Agregar +</button>
+                    </div>
+                </div>
+            </div>
+            <button @click="modalOpen = false" class="absolute top-6 right-6 text-slate-500 text-4xl">&times;</button>
+        </div>
+    </div>
+
+    <div x-show="cartOpen" class="fixed inset-0 z-[120]" x-transition.opacity>
+        <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm" @click="cartOpen = false"></div>
+        <div class="absolute inset-y-0 right-0 w-full max-w-lg bg-slate-900 flex flex-col border-l border-slate-800">
+            <div class="p-8 border-b border-slate-800 flex justify-between items-center">
+                <h2 class="text-2xl font-black italic text-white uppercase">Finalizar Pedido</h2>
+                <button @click="cartOpen = false" class="text-4xl">&times;</button>
+            </div>
+            
+            <div class="flex-1 p-6 overflow-y-auto space-y-6">
+                <div class="space-y-3">
+                    <template x-for="(item, index) in cart" :key="index">
+                        <div class="bg-slate-800/40 p-4 rounded-3xl border border-slate-700 flex items-center gap-4">
+                            <img :src="item.imagenColor" class="w-16 h-16 rounded-xl object-contain bg-slate-900">
+                            <div class="flex-1"><p class="text-white font-bold" x-text="item.name"></p><p class="text-indigo-400 text-xs font-bold" x-text="item.selectedColorName"></p><p class="text-lg font-black" x-text="'S/ ' + item.price"></p></div>
+                            <button @click="removeFromCart(index)" class="text-rose-500 p-2"><i class="fa-solid fa-trash-can"></i></button>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="bg-slate-950/40 p-6 rounded-[32px] border border-slate-800 space-y-4">
+                    <h4 class="text-indigo-400 font-bold text-sm uppercase tracking-widest text-center">Datos de Entrega</h4>
+                    
+                    <div class="bg-slate-950/40 p-6 rounded-[32px] border border-slate-800 space-y-4">
+        <h4 class="text-indigo-400 font-bold text-sm uppercase tracking-widest text-center">Datos de Entrega</h4>
+        
+        <div>
+            <label class="text-[10px] text-slate-500 font-bold ml-2">DISTRITO DE LIMA:</label>
+            <select x-model="selectedDistrito" @change="calculateTotal" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 mt-1 text-white outline-none focus:border-indigo-500">
+                <option value="">Selecciona tu distrito...</option>
+                <template x-for="d in distritos" :key="d.nombre">
+                    <option :value="d.nombre" x-text="d.nombre + ' (S/ ' + d.envio + ')'"></option>
+                </template>
+            </select>
+        </div>
+        <div>
+            <label class="text-[10px] text-slate-500 font-bold ml-2 text-white italic">FECHA DE ENTREGA DISPONIBLE:</label>
+            <input type="date" 
+                   x-model="deliveryDate" 
+                   :min="minDate" 
+                   class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 mt-1 text-white outline-none focus:border-indigo-500"
+                   @change="validateDate">
+            <p x-show="isAfterNoon" class="text-[9px] text-amber-500 mt-2 font-bold uppercase tracking-tighter">
+                * Pasado el mediodía, los pedidos se programan a partir de mañana.
+            </p>
+        </div>
+    </div>
+
+                   <div>
+                        <label class="text-[10px] text-slate-500 font-bold ml-2 text-white">FECHA DE ENTREGA:</label>
+                        <input type="date" x-model="deliveryDate" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 mt-1 text-white outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-8 border-t border-slate-800 bg-slate-950/50">
+                <div class="space-y-2 mb-6">
+                    <div class="flex justify-between text-slate-400 text-sm"><span>Subtotal</span><span x-text="'S/ ' + subtotal"></span></div>
+                    <div class="flex justify-between text-slate-400 text-sm"><span>Envío</span><span x-text="'S/ ' + costoEnvio"></span></div>
+                    <div class="flex justify-between text-3xl font-black text-white italic"><span>TOTAL</span><span x-text="'S/ ' + total"></span></div>
+                </div>
+                
+                <button @click="showYape = !showYape" class="w-full bg-yape text-white py-4 rounded-2xl font-bold mb-4 shadow-lg shadow-purple-500/10">Pagar con Yape / Plin</button>
+                <div x-show="showYape" class="bg-white text-slate-900 p-4 rounded-2xl text-center mb-4 transition-all">
+                    <p class="text-2xl font-black text-[#742284]">984 464 009</p>
+                    <p class="text-[10px] font-bold uppercase text-slate-500 italic">Milagros Huamani Huaman</p>
+                </div>
+                <button @click="sendWhatsApp" class="w-full bg-[#25d366] text-white py-4 rounded-2xl font-bold flex items-center justify-center gap-2 hover:scale-[1.02] transition">
+                    <i class="fa-brands fa-whatsapp text-2xl"></i> Finalizar por WhatsApp
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('alpine:init', () => {
+        Alpine.data('shop', () => ({
+            cartOpen: false, modalOpen: false, showYape: false, 
+            selectedProduct: null, selectedVariant: null,
+            cart: [], subtotal: 0, costoEnvio: 0, total: 0,
+            selectedDistrito: '', deliveryDate: '',
+            minDate: '', isAfterNoon: false,
+
+            // INICIALIZACIÓN DE FECHA MÍNIMA
+            init() {
+                const now = new Date();
+                const hora = now.getHours();
+                
+                // Si es mediodía (12) o más, sumamos 1 día a la fecha mínima
+                if (hora >= 12) {
+                    now.setDate(now.getDate() + 1);
+                    this.isAfterNoon = true;
+                }
+                
+                // Formato YYYY-MM-DD para el atributo 'min' del input date
+                this.minDate = now.toISOString().split('T')[0];
+                this.deliveryDate = this.minDate; // Selecciona la fecha disponible más cercana por defecto
+            },
+
+                // LISTADO DE DISTRITOS CON COSTO DE ENVÍO
+                distritos: [
+                    { nombre: 'Miraflores', envio: 10 },
+                    { nombre: 'San Isidro', envio: 10 },
+                    { nombre: 'Surco', envio: 12 },
+                    { nombre: 'San Juan de Miraflores', envio: 8 },
+                    { nombre: 'Chorrillos', envio: 8 },
+                    { nombre: 'Villa El Salvador', envio: 10 },
+                    { nombre: 'La Molina', envio: 15 },
+                    { nombre: 'San Borja', envio: 12 },
+                    { nombre: 'Lince', envio: 10 },
+                    { nombre: 'Cercado de Lima', envio: 12 },
+                    { nombre: 'Los Olivos', envio: 18 },
+                    { nombre: 'San Miguel', envio: 12 }
+                    // Puedes agregar más aquí...
+                ],
+
+                products: [
+                    { 
+                        id: 1, name: 'Talla S', price: 36, desc: 'Soporta Hasta 6kg.',
+                        imgSize: '140%', // TAMAÑO EN LA CUADRÍCULA (puedes poner 50%, 90%, etc)
+                        imgSizeModal: '140%', // TAMAÑO EN EL MODAL
+                        variants: [
+                            { nombreColor: 'Modelo 1', imagenColor: 'https://lh3.googleusercontent.com/d/11cO82tttSk2WzGtyjI8sGnwQJEcZ16N4', thumbnailColor: 'https://lh3.googleusercontent.com/d/11cO82tttSk2WzGtyjI8sGnwQJEcZ16N4' },
+                            { nombreColor: 'Modelo 2', imagenColor: 'https://lh3.googleusercontent.com/d/1RFUNW2fkk9KE8Vi_cnXyKWSm512lpezX', thumbnailColor: 'https://lh3.googleusercontent.com/d/1RFUNW2fkk9KE8Vi_cnXyKWSm512lpezX' },
+                            { nombreColor: 'Modelo 3', imagenColor: 'https://lh3.googleusercontent.com/d/1xq2oGYazc0wGQMvEaE8R7-hGE8dMJXKt', thumbnailColor: 'https://lh3.googleusercontent.com/d/1xq2oGYazc0wGQMvEaE8R7-hGE8dMJXKt' },
+                            //{ nombreColor: 'Modelo 4', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 5', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 6', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 7', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 8', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 9', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 10', imagenColor: 'LINK', thumbnailColor: 'LINK' }
+                        ]
+                    },
+                    { 
+                        id: 2, name: 'Talla M', price: 44, desc: 'Soporta Hasta 9kg.',
+                        imgSize: '120%', 
+                        imgSizeModal: '120%',
+                        variants: [
+                            { nombreColor: 'Modelo 1', imagenColor: 'https://lh3.googleusercontent.com/d/1ZKz8Fm8k12-1JB28_l9Sy7xmYpiE1GCD', thumbnailColor: 'https://lh3.googleusercontent.com/d/1ZKz8Fm8k12-1JB28_l9Sy7xmYpiE1GCD' },
+                            { nombreColor: 'Modelo 2', imagenColor: 'https://lh3.googleusercontent.com/d/1e-QC2IjYio7JmwtqR4ui777rn8WcB6hJ', thumbnailColor: 'https://lh3.googleusercontent.com/d/1e-QC2IjYio7JmwtqR4ui777rn8WcB6hJ' },
+                            { nombreColor: 'Modelo 3', imagenColor: 'https://lh3.googleusercontent.com/d/1L53j8wvbrk1YIscoOWcI-ucn2jTDh0GR', thumbnailColor: 'https://lh3.googleusercontent.com/d/1L53j8wvbrk1YIscoOWcI-ucn2jTDh0GR' },
+                            { nombreColor: 'Modelo 4', imagenColor: 'https://lh3.googleusercontent.com/d/1AmyEQ9YjYAdEybQ2dkhTTZOMBYyx2zeS', thumbnailColor: 'https://lh3.googleusercontent.com/d/1AmyEQ9YjYAdEybQ2dkhTTZOMBYyx2zeS' },
+                            //{ nombreColor: 'Modelo 5', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 6', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 7', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 8', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 9', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 10', imagenColor: 'LINK', thumbnailColor: 'LINK' }
+                        ]
+                    },
+                    { 
+                        id: 3, name: 'Talla L', price: 54, desc: 'Soporta Hasta 12kg.',
+                        imgSize: '90%', 
+                        imgSizeModal: '95%',
+                        variants: [
+                            { nombreColor: 'Modelo 1', imagenColor: 'https://lh3.googleusercontent.com/d/19MkawFi3Ug41ziMOdzg4m5ksGjtBvG0W', thumbnailColor: 'https://lh3.googleusercontent.com/d/19MkawFi3Ug41ziMOdzg4m5ksGjtBvG0W' },
+                            { nombreColor: 'Modelo 2', imagenColor: 'https://lh3.googleusercontent.com/d/1VbIGLyzWdiupgl-OhTKbJNwDkopntaxk', thumbnailColor: 'https://lh3.googleusercontent.com/d/1VbIGLyzWdiupgl-OhTKbJNwDkopntaxk' },
+                            { nombreColor: 'Modelo 3', imagenColor: 'https://lh3.googleusercontent.com/d/1th6kU8vMDFQLgn54E9Hi6IS2tn1-Yhhv', thumbnailColor: 'https://lh3.googleusercontent.com/d/1th6kU8vMDFQLgn54E9Hi6IS2tn1-Yhhv' },
+                            { nombreColor: 'Modelo 4', imagenColor: 'https://lh3.googleusercontent.com/d/1Sr8EoviaeEaoWQMGcUPOBotvrge7N-Af', thumbnailColor: 'https://lh3.googleusercontent.com/d/1Sr8EoviaeEaoWQMGcUPOBotvrge7N-Af' },
+                            { nombreColor: 'Modelo 5', imagenColor: 'https://lh3.googleusercontent.com/d/1gBtkUdzh8pydGwvdFB22QkXvIxhTUhU3', thumbnailColor: 'https://lh3.googleusercontent.com/d/1gBtkUdzh8pydGwvdFB22QkXvIxhTUhU3' },
+                            { nombreColor: 'Modelo 6', imagenColor: 'https://lh3.googleusercontent.com/d/1YXFQcpJ81hbl8htjOVdLcB4nytdKxsS0', thumbnailColor: 'https://lh3.googleusercontent.com/d/1YXFQcpJ81hbl8htjOVdLcB4nytdKxsS0' },
+                            { nombreColor: 'Modelo 7', imagenColor: 'https://lh3.googleusercontent.com/d/1358-aXh0TUSVfx1Hy1jS_W0z6LtVI6WU', thumbnailColor: 'https://lh3.googleusercontent.com/d/1358-aXh0TUSVfx1Hy1jS_W0z6LtVI6WU' },
+                            //{ nombreColor: 'Modelo 8', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 9', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 10', imagenColor: 'LINK', thumbnailColor: 'LINK' }
+                        ]
+                    },
+                    { 
+                        id: 4, name: 'Talla XL', price: 62, desc: 'Hasta 15kg.',
+                        imgSize: '100%', 
+                        imgSizeModal: '100%',
+                        variants: [
+                            { nombreColor: 'Modelo 1', imagenColor: 'https://lh3.googleusercontent.com/d/1-HAhgdEWxjor1cAvMRQFJLPmK9bRfG9N', thumbnailColor: 'https://lh3.googleusercontent.com/d/1-HAhgdEWxjor1cAvMRQFJLPmK9bRfG9N' },
+                            { nombreColor: 'Modelo 2', imagenColor: 'https://lh3.googleusercontent.com/d/1XN09HvahK3IVnF_REqQo7iofl60wcgU_', thumbnailColor: 'https://lh3.googleusercontent.com/d/1XN09HvahK3IVnF_REqQo7iofl60wcgU_' },
+                            { nombreColor: 'Modelo 3', imagenColor: 'https://lh3.googleusercontent.com/d/11-tV0b5_-GLOOQlWa_qosKlZAaubjULV', thumbnailColor: 'https://lh3.googleusercontent.com/d/11-tV0b5_-GLOOQlWa_qosKlZAaubjULV' },
+                            { nombreColor: 'Modelo 4', imagenColor: 'https://lh3.googleusercontent.com/d/1Wn3jaSOQsnWA3-0WhKEniLchHCDJBOBo', thumbnailColor: 'https://lh3.googleusercontent.com/d/1Wn3jaSOQsnWA3-0WhKEniLchHCDJBOBo' },
+                            //{ nombreColor: 'Modelo 5', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 6', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 7', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 8', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 9', imagenColor: 'LINK', thumbnailColor: 'LINK' },
+                            //{ nombreColor: 'Modelo 10', imagenColor: 'LINK', thumbnailColor: 'LINK' }
+                        ]
+                    }
+                ],
+
+               // MÉTODOS DE LÓGICA (Carrito, WhatsApp, etc)
+            openModal(p) { this.selectedProduct = p; this.selectedVariant = p.variants[0]; this.modalOpen = true; },
+            addToCartWithColor() { 
+                this.cart.push({ name: this.selectedProduct.name, price: this.selectedProduct.price, selectedColorName: this.selectedVariant.nombreColor, imagenColor: this.selectedVariant.imagenColor }); 
+                this.calculateTotal(); this.modalOpen = false; this.cartOpen = true; 
+            },
+            removeFromCart(i) { this.cart.splice(i, 1); this.calculateTotal(); },
+            calculateTotal() { 
+                this.subtotal = this.cart.reduce((s, i) => s + i.price, 0); 
+                const d = this.distritos.find(dist => dist.nombre === this.selectedDistrito);
+                this.costoEnvio = d ? d.envio : 0;
+                this.total = this.subtotal + this.costoEnvio;
+            },
+            sendWhatsApp() { 
+                if(!this.selectedDistrito || !this.deliveryDate) {
+                    alert("⚠️ Por favor selecciona distrito y fecha de entrega.");
+                    return;
+                }
+                const ph = "51984464009"; 
+                let m = `🐾 *PEDIDO PETSMART*\n\n`;
+                this.cart.forEach(i => m += `✅ *${i.name}* - ${i.selectedColorName}\n`);
+                m += `\n📍 *Distrito:* ${this.selectedDistrito}`;
+                m += `\n📅 *Entrega:* ${this.deliveryDate}`;
+                m += `\n💰 *Total:* S/ ${this.total} (Inc. envío)`;
+                window.open(`https://wa.me/${ph}?text=${encodeURIComponent(m)}`, '_blank'); 
+            }
+        }));
+    });
+</script>
+</body>
+</html>
